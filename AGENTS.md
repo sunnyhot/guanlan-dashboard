@@ -15,7 +15,7 @@ macOS / iOS 原生 SwiftUI 应用 + Swift CLI，管理且慢（Qieman）投资�
 
 **技术栈**: SwiftUI + AppKit/UIKit + Foundation (macOS 14+ / iOS) | SPM 测试/校验 + swiftc 打包
 **数据通道**: Swift 原生 API 直连；Agent 技能统一调用原生 `qieman-cli`
-**当前发布版本**: v5.1.0（GitHub Release + `releases/macos/latest.json`，2026-11-27 核对）
+**当前发布版本**: v5.1.1（GitHub Release + `releases/macos/latest.json`，2026-12-31 核对）
 
 > 规模提示：下文行数/文件数为 2026-08-05 核对值。项目仍在快速演进，做大改动前建议先用 `find macos-app -name "*.swift" -not -path "*/.build/*" | wc -l` 复核，不要直接采信本文档数字。
 
@@ -205,7 +205,7 @@ QiemanDashboardApp (@main, macOS / iOS 双端)
 1. **@MainActor + ObservableObject** — AppModel 是单一状态容器，所有 View 通过 @EnvironmentObject 访问
 2. **中国股市惯例** — 红涨绿跌，所有涨跌颜色用 AppPalette 统一
 3. **纯 Swift 运行时** — App、爬取能力、CLI 和 Agent 技能不依赖 Python 或 localhost HTTP 服务
-4. **Cookie 认证** — 且慢登录态保存在本地受权限保护的 `qieman.cookie` 文件；API Key/同步凭证存 UserDefaults（`Support/LocalSecretStore.swift`，2026-09-02 起 Keychain 退役——旧签名创建的钥匙串条目读取会弹授权框且拒绝后每次重现；勿再引入 Keychain 存储密钥）
+4. **无登录态、全匿名抓取** — 且慢登录态（登录页 / `qieman.cookie` / `QiemanCookieManager`）已于 2026-07-21 移除（`7fecad9`、`63c3a86`），所有社区与平台请求均匿名，论坛正文靠坑点 17 的用户主页接口绕开鉴权；API Key/同步凭证存 UserDefaults（`Support/LocalSecretStore.swift`，2026-09-02 起 Keychain 退役——旧签名创建的钥匙串条目读取会弹授权框且拒绝后每次重现；勿再引入 Keychain 存储密钥）
 5. **自动更新** — GitHub Release + latest.json，AppSelfUpdater 处理下载安装
 6. **数据持久化** — 纯 JSON 文件 + 各独立 Store 类管理（**无 SQLite**：全仓库无 sqlite3/GRDB/FMDB/CREATE TABLE，Package.swift 无数据库依赖）。高频追加对象用「一对象一文件 + index 摘要」而非单大 JSON 数组。`NativeSnapshotStore` 是 Snapshot DTO 的文件 Store，不是数据库。引入 SQLite 属于新增基础设施，需专门评估
 7. **AppModel 拆分** — 核心状态在 AppModel.swift，子功能拆到 AppModel/ 子目录
@@ -236,6 +236,7 @@ QiemanDashboardApp (@main, macOS / iOS 双端)
     - **`FundLookThrough.swift`(944) 已较成熟**：能算 industries/assetClasses/coverage/unknown weight/陈旧披露，返回 `PortfolioLookThroughSnapshot`，组合暴露类改造可直接复用，不必从 `PortfolioDiagnostics` 退化起步
     - **改造宜垂直切片**：单一 Case 类型（如 concentrationRisk）走通完整链路（Models→Store→Policy→UI）再扩展，避免横向 Phase 产生长期无人消费的半成品
 16. **ad-hoc 签名身份漂移导致钥匙串授权弹窗（已根治）** — ad-hoc 签名每次构建身份都变，macOS 钥匙串 ACL 不认新签名，App 更新后读取 Keychain 密钥弹授权窗。现用自签名稳定身份：`scripts/create_signing_identity.sh` 一次性生成证书（10 年）+ 专用钥匙串 + per-user 信任（产物在 `build/signing/`，gitignore 排除）；`build_macos_app.sh` 自动挂载该身份签名，CI 从 secrets `MACOS_CODESIGN_P12_BASE64`/`MACOS_CODESIGN_PASSWORD` 导入（缺失回退 ad-hoc）。经验：`security import` 的 P12 需传统算法（SHA-1/3DES）；自签名证书必须 `add-trusted-cert` 否则 codesign 报 no identity found；`find-identity` 只认搜索列表内的钥匙串；`list-keychains` 输出行带前导空格须 trim。另：Keychain 清理逻辑禁止「先读再删」（读取会弹窗，点拒绝后死循环），直接删不弹窗
+17. **主理人发言正文按持仓鉴权（2026-12 起）** — `/community/post/list` 匿名返回 `canView=false` / `canViewReason=POST_PERMISSION`（`permissions.viewStrategies` 要求持有 LONG_WIN 等策略），`content.contents` 被剥空，`bodyText` 退化为 `userLabel`、`titleText` 退化为 `userName`。`/community/post/info` 同样被剥，`post/batch-info` 401、`search/user-posts` 400，去掉 `queryStrategy=ONLY_GROUP_POST` 只会混入其他组员帖子。现走用户主页接口 `/community/space/userCenterPost/list?spaceUserId=<主理人 brokerUserId>&postType=1&orderBy=TIME`：仍标 `canView=false` 但带完整正文，列表与小组帖子流一致（已跨 4 个小组验证）。请求构造集中在 `QiemanNativeClient.forumFeedRequest`，主理人 ID 为空或该接口报错时回退小组帖子流。若该接口也被封，唯一出路是恢复登录态并带 Cookie 请求
 
 ## Agent 工作指南
 

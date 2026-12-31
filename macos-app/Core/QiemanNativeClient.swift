@@ -90,19 +90,26 @@ final class QiemanNativeClient {
 
         var posts: [[String: Any]] = []
         var pageNum = 1
+        var useLegacyGroupFeed = false
         while true {
-            let payload = try await requestJSON(
-                path: "/community/post/list",
-                params: [
-                    "pageNum": String(pageNum),
-                    "pageSize": String(pageSize),
-                    "groupId": String(groupID),
-                    "postType": "1",
-                    "queryStrategy": "ONLY_GROUP_POST",
-                    "orderBy": "TIME",
-                ]
+            let request = Self.forumFeedRequest(
+                spaceUserId: useLegacyGroupFeed ? "" : targetUserID,
+                groupID: groupID,
+                pageNum: pageNum,
+                pageSize: pageSize
             )
-            let items = extractItemsFromGroupList(payload)
+            let items: [[String: Any]]
+            do {
+                items = extractItemsFromGroupList(try await requestJSON(path: request.path, params: request.params))
+            } catch {
+                // 用户主页接口不可用时退回小组帖子流，从第 1 页重抓，保证不比旧行为更差。
+                guard !useLegacyGroupFeed else { throw error }
+                useLegacyGroupFeed = true
+                pageNum = 1
+                posts.removeAll()
+                try await Task.sleep(nanoseconds: 200_000_000)
+                continue
+            }
             if items.isEmpty {
                 break
             }
@@ -164,6 +171,47 @@ final class QiemanNativeClient {
         guard itemCount >= pageSize else { return false }
         guard let pageLimit else { return true }
         return currentPage < pageLimit
+    }
+
+    /// 论坛发言列表请求。
+    ///
+    /// 且慢自 2026-12 起对主理人发言正文按持仓鉴权：`/community/post/list`（无论是否带
+    /// `queryStrategy=ONLY_GROUP_POST`）匿名都返回 `canView=false`、`content.contents` 被剥空，
+    /// 正文退化为用户标签。用户主页接口 `/community/space/userCenterPost/list` 同样标记
+    /// `canView=false` 但仍带完整正文，且与小组帖子流的列表一致，故有主理人 ID 时优先走它；
+    /// 缺少主理人 ID 时回退小组帖子流（仅元数据）。
+    static func forumFeedRequest(
+        spaceUserId: String,
+        groupID: Int,
+        pageNum: Int,
+        pageSize: Int
+    ) -> (path: String, params: [String: String]) {
+        let page = String(max(1, pageNum))
+        let size = String(max(1, pageSize))
+        let spaceUserId = spaceUserId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !spaceUserId.isEmpty else {
+            return (
+                path: "/community/post/list",
+                params: [
+                    "pageNum": page,
+                    "pageSize": size,
+                    "groupId": String(groupID),
+                    "postType": "1",
+                    "queryStrategy": "ONLY_GROUP_POST",
+                    "orderBy": "TIME",
+                ]
+            )
+        }
+        return (
+            path: "/community/space/userCenterPost/list",
+            params: [
+                "pageNum": page,
+                "pageSize": size,
+                "postType": "1",
+                "spaceUserId": spaceUserId,
+                "orderBy": "TIME",
+            ]
+        )
     }
 
     private func buildSnapshot(raw: [String: Any], fileStem: String, suffix: String) throws -> SnapshotPayload {
@@ -326,7 +374,9 @@ final class QiemanNativeClient {
         return []
     }
 
-    private func parsePostItem(_ item: [String: Any], defaultGroup: NativeGroupInfo?) -> [String: Any] {
+    /// 把且慢帖子 item 拍平成快照记录字典。正文取 `content.contents[].detail`；
+    /// 小组帖子流与用户主页两种返回形状一致，被鉴权剥空时退化为空串。
+    func parsePostItem(_ item: [String: Any], defaultGroup: NativeGroupInfo?) -> [String: Any] {
         let content = item["content"] as? [String: Any] ?? [:]
         let groupInfo = item["groupInfo"] as? [String: Any] ?? [:]
         let contents = content["contents"] as? [[String: Any]] ?? []
@@ -551,8 +601,8 @@ final class QiemanNativeClient {
     }
 }
 
-private struct NativeGroupInfo {
-    let groupID: Int
+struct NativeGroupInfo {
+        let groupID: Int
     let groupName: String
     let groupDesc: String
     let groupRule: String

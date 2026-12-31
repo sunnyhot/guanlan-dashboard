@@ -40,6 +40,36 @@ final class QiemanCommandLineTests: XCTestCase {
         )
     }
 
+    func testForumFeedUsesUserCenterEndpointSoBodySurvivesPermissionGate() {
+        let request = QiemanNativeClient.forumFeedRequest(
+            spaceUserId: " 793413 ",
+            groupID: 43,
+            pageNum: 0,
+            pageSize: 50
+        )
+
+        XCTAssertEqual(request.path, "/community/space/userCenterPost/list")
+        XCTAssertEqual(request.params["spaceUserId"], "793413")
+        XCTAssertEqual(request.params["postType"], "1")
+        XCTAssertEqual(request.params["orderBy"], "TIME")
+        XCTAssertEqual(request.params["pageNum"], "1")
+        XCTAssertNil(request.params["groupId"], "用户主页接口按主理人维度取帖，不依赖小组参数")
+    }
+
+    func testForumFeedFallsBackToGroupListWithoutManagerID() {
+        let request = QiemanNativeClient.forumFeedRequest(
+            spaceUserId: "  ",
+            groupID: 43,
+            pageNum: 2,
+            pageSize: 50
+        )
+
+        XCTAssertEqual(request.path, "/community/post/list")
+        XCTAssertEqual(request.params["groupId"], "43")
+        XCTAssertEqual(request.params["queryStrategy"], "ONLY_GROUP_POST")
+        XCTAssertEqual(request.params["pageNum"], "2")
+    }
+
     func testArgumentParserKeepsRepeatedValuesAndFlags() throws {
         let arguments = try QiemanCommandArguments([
             "valuation",
