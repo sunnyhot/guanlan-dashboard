@@ -783,15 +783,17 @@ final class UIExperienceRegressionTests: XCTestCase {
         XCTAssertFalse(console.contains("NextHourGuidanceFollowupReviewsView"))
     }
 
-    func testHomebrewUpdateOffersCopyableUpgradeCommand() throws {
+    func testInAppUpdateIsTheOnlyUpgradePath() throws {
         let panel = try source(at: "Views_macOS/SettingsAppPanel.swift")
         let updateModel = try source(at: "Core/AppModel/Update.swift")
 
-        XCTAssertTrue(panel.contains("复制升级命令"))
-        XCTAssertTrue(panel.contains("model.copyHomebrewUpgradeCommand()"))
-        XCTAssertTrue(updateModel.contains("brew update && brew upgrade"))
-        XCTAssertTrue(updateModel.contains("NSPasteboard.general.setString"))
-        XCTAssertFalse(updateModel.contains("(homebrewUpgradeCommand)"))
+        // 2026-12-31:去掉 Homebrew 让位逻辑,brew 安装的也走应用内一键覆盖安装。
+        XCTAssertTrue(panel.contains("model.downloadAndInstallAvailableUpdate()"))
+        XCTAssertTrue(updateModel.contains("updateService.install(release: update)"))
+        XCTAssertFalse(panel.contains("isHomebrewManagedApp"), "设置页不再按 Homebrew 安装分支")
+        XCTAssertFalse(panel.contains("复制升级命令"))
+        XCTAssertFalse(updateModel.contains("isHomebrewManagedApp"), "更新流程不再让位给 brew")
+        XCTAssertFalse(updateModel.contains("HomebrewCaskInstallation"))
     }
 
     private func source(at relativePath: String) throws -> String {

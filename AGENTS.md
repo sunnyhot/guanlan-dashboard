@@ -15,7 +15,7 @@ macOS / iOS 原生 SwiftUI 应用 + Swift CLI，管理且慢（Qieman）投资�
 
 **技术栈**: SwiftUI + AppKit/UIKit + Foundation (macOS 14+ / iOS) | SPM 测试/校验 + swiftc 打包
 **数据通道**: Swift 原生 API 直连；Agent 技能统一调用原生 `qieman-cli`
-**当前发布版本**: v5.1.1（GitHub Release + `releases/macos/latest.json`，2026-12-31 核对）
+**当前发布版本**: v5.1.2（GitHub Release + `releases/macos/latest.json`，2026-12-31 核对）
 
 > 规模提示：下文行数/文件数为 2026-08-05 核对值。项目仍在快速演进，做大改动前建议先用 `find macos-app -name "*.swift" -not -path "*/.build/*" | wc -l` 复核，不要直接采信本文档数字。
 
@@ -206,7 +206,7 @@ QiemanDashboardApp (@main, macOS / iOS 双端)
 2. **中国股市惯例** — 红涨绿跌，所有涨跌颜色用 AppPalette 统一
 3. **纯 Swift 运行时** — App、爬取能力、CLI 和 Agent 技能不依赖 Python 或 localhost HTTP 服务
 4. **无登录态、全匿名抓取** — 且慢登录态（登录页 / `qieman.cookie` / `QiemanCookieManager`）已于 2026-07-21 移除（`7fecad9`、`63c3a86`），所有社区与平台请求均匿名，论坛正文靠坑点 17 的用户主页接口绕开鉴权；API Key/同步凭证存 UserDefaults（`Support/LocalSecretStore.swift`，2026-09-02 起 Keychain 退役——旧签名创建的钥匙串条目读取会弹授权框且拒绝后每次重现；勿再引入 Keychain 存储密钥）
-5. **自动更新** — GitHub Release + latest.json，AppSelfUpdater 处理下载安装
+5. **自动更新（唯一升级路径）** — GitHub Release + latest.json，AppSelfUpdater 处理下载安装；不区分安装方式，Homebrew 安装的同样走应用内覆盖安装。2026-12-31 移除 2026-09-02 加的 brew 让位逻辑（检测 Caskroom 回执后只提示去终端跑 `brew upgrade`）——它把用户引向终端命令，与「一键升级」目标冲突；cask 标记 `auto_updates true` 让 `brew upgrade` 跳过，cask 版本仍由 Release 流程同步供新安装
 6. **数据持久化** — 纯 JSON 文件 + 各独立 Store 类管理（**无 SQLite**：全仓库无 sqlite3/GRDB/FMDB/CREATE TABLE，Package.swift 无数据库依赖）。高频追加对象用「一对象一文件 + index 摘要」而非单大 JSON 数组。`NativeSnapshotStore` 是 Snapshot DTO 的文件 Store，不是数据库。引入 SQLite 属于新增基础设施，需专门评估
 7. **AppModel 拆分** — 核心状态在 AppModel.swift，子功能拆到 AppModel/ 子目录
 8. **分析模块纯派生** — 今日简报、组合诊断、收益归因、策略雷达优先基于本地已聚合数据计算，不在 View 内写业务计算

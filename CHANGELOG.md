@@ -1,5 +1,10 @@
 # Changelog
 
+## [5.1.2] - 2026-12-31
+
+### Changed
+- 升级方式统一为应用内更新：移除 Homebrew 安装时的让位逻辑——此前 brew 安装的用户只会看到「复制 Homebrew 升级命令」提示、无法在应用内一键安装，现在无论安装方式都直接「下载并安装」覆盖升级；Homebrew cask 同步标记 `auto_updates`，`brew upgrade` 不再重复安装。
+
 ## [5.1.1] - 2026-12-31
 
 ### Fixed

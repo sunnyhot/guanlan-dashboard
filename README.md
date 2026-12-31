@@ -48,7 +48,7 @@
 ### 常驻体验
 - **菜单栏小组件** — 总资产/今日涨跌/单只持仓实时估值常驻菜单栏，可排序
 - **系统通知** — 调仓/发言巡检、AI 研判完成提醒，点击深链直达详情区段
-- **自动更新** — 启动检查 GitHub Release，一键安装；检测到 Homebrew 安装时自动让位给 `brew upgrade`
+- **自动更新** — 启动检查 GitHub Release，一键覆盖安装；无论 Homebrew 还是手动安装，统一走应用内升级
 
 ### iOS 端
 与 macOS 同源核心（Core/ 共用）的 iPhone/iPad 版本：总览、持仓、平台动态、AI 研判浏览，由 Xcode 工程管理（`Views_iOS/`）。
@@ -63,7 +63,7 @@ scripts/qieman following-posts --user-name "ETF拯救世界"
 
 ## 安装
 
-推荐 Homebrew（自动跟随最新 Release，且不受 Gatekeeper 未公证拦截）：
+推荐 Homebrew（不受 Gatekeeper 未公证拦截）：
 
 ```bash
 brew tap sunnyhot/tap
@@ -72,7 +72,7 @@ brew install --cask sunnyhot/tap/guanlan
 
 或从 [GitHub Releases](https://github.com/sunnyhot/guanlan-dashboard/releases/latest) 下载 zip 解压到 /Applications。
 
-> 更新：brew 安装的可一键复制 `brew update && brew upgrade guanlan`，cask 由 Release 流程自动同步；手动下载安装的使用应用内自动更新。
+> 更新：统一使用应用内自动更新（设置 → 检查更新，一键覆盖安装）。cask 已标记 `auto_updates`，`brew upgrade` 不会再重复安装；cask 版本仍由 Release 流程同步，供新安装使用。
 
 ## 快速上手
 

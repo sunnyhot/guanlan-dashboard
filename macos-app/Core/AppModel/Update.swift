@@ -5,48 +5,11 @@ import Foundation
 
 // MARK: - App Update Management
 
-/// 2026-09-02:Homebrew cask 安装检测。brew 安装的应用由 `brew upgrade` 管理,
-/// 应用内更新退位为提示——否则应用内覆盖安装会让 brew 认为 cask 被改动、
-/// 两套更新互相打架。判定:Caskroom 里存在本应用 cask 的版本回执目录
-/// (Apple Silicon /opt/homebrew、Intel /usr/local;不调 brew 命令,零开销;
-/// brew 卸载会移除该目录,检测自动失效)。
-enum HomebrewCaskInstallation {
-    static let caskToken = "guanlan"
-
-    static var defaultCaskroomRoots: [String] {
-        ["/opt/homebrew/Caskroom", "/usr/local/Caskroom"]
-    }
-
-    static func isManaged(caskroomRoots: [String] = defaultCaskroomRoots) -> Bool {
-        caskroomRoots.contains { root in
-            let tokenPath = (root as NSString).appendingPathComponent(caskToken)
-            var isDirectory: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: tokenPath, isDirectory: &isDirectory),
-                  isDirectory.boolValue else { return false }
-            let versions = (try? FileManager.default.contentsOfDirectory(atPath: tokenPath)) ?? []
-            return !versions.isEmpty
-        }
-    }
-}
-
+/// 应用内更新是唯一升级路径（2026-12-31 起）。此前 2026-09-02 加过 Homebrew 让位逻辑：
+/// 检测到 Caskroom 回执就不弹安装弹窗、只提示去终端跑 `brew upgrade`，以免两套更新互相覆盖。
+/// 现按产品决策移除——无论安装方式都走应用内一键覆盖安装；cask 侧标记 `auto_updates true`，
+/// `brew upgrade` 不再重复安装。
 extension AppModel {
-    /// 本应用是否由 Homebrew cask 安装(brew 管升级,应用内安装退位)。
-    var isHomebrewManagedApp: Bool {
-        HomebrewCaskInstallation.isManaged()
-    }
-
-    var homebrewUpgradeCommand: String {
-        "brew update && brew upgrade " + HomebrewCaskInstallation.caskToken
-    }
-
-    func copyHomebrewUpgradeCommand() {
-        #if os(macOS)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(homebrewUpgradeCommand, forType: .string)
-        noticeMessage = "已复制 Homebrew 升级命令，请在终端粘贴并运行：" + homebrewUpgradeCommand
-        #endif
-    }
-
     func checkForUpdates(userInitiated: Bool) async {
         guard !isCheckingForUpdates else { return }
         if userInitiated {
@@ -60,14 +23,8 @@ extension AppModel {
             let update = try await updateService.checkForUpdate()
             if let update {
                 availableUpdate = update
-                if isHomebrewManagedApp {
-                    // brew 管理:仍检查(知道有新版),但不弹安装弹窗、不覆盖安装。
-                    isPresentingUpdateSheet = false
-                    noticeMessage = "发现新版本 \(update.version)。可复制 Homebrew 升级命令并在终端运行。"
-                } else {
-                    isPresentingUpdateSheet = true
-                    noticeMessage = "发现新版本 \(update.version)，可以下载并重启安装。"
-                }
+                isPresentingUpdateSheet = true
+                noticeMessage = "发现新版本 \(update.version)，可以下载并重启安装。"
             } else if userInitiated {
                 noticeMessage = "已经是最新版本：\(updateService.currentVersion)。"
             }
@@ -81,10 +38,6 @@ extension AppModel {
     func downloadAndInstallAvailableUpdate() async {
         guard let update = availableUpdate else { return }
         guard !isInstallingUpdate else { return }
-        if isHomebrewManagedApp {
-            errorMessage = "本应用由 Homebrew 管理，请使用 Homebrew 升级命令更新；应用内覆盖安装已停用。"
-            return
-        }
 
         isInstallingUpdate = true
         errorMessage = ""

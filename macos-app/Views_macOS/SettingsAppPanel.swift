@@ -146,22 +146,13 @@ extension SettingsSectionView {
                     .disabled(model.isCheckingForUpdates)
 
                     if model.availableUpdate != nil {
-                        if model.isHomebrewManagedApp {
-                            Button {
-                                model.copyHomebrewUpgradeCommand()
-                            } label: {
-                                Label("复制升级命令", systemImage: "doc.on.doc")
-                            }
-                            .buttonStyle(.appSecondary)
-                        } else {
-                            Button {
-                                Task { await model.downloadAndInstallAvailableUpdate() }
-                            } label: {
-                                Label(model.isInstallingUpdate ? "安装中…" : "下载并安装", systemImage: "square.and.arrow.down")
-                            }
-                            .buttonStyle(.appSecondary)
-                            .disabled(model.isInstallingUpdate)
+                        Button {
+                            Task { await model.downloadAndInstallAvailableUpdate() }
+                        } label: {
+                            Label(model.isInstallingUpdate ? "安装中…" : "下载并安装", systemImage: "square.and.arrow.down")
                         }
+                        .buttonStyle(.appSecondary)
+                        .disabled(model.isInstallingUpdate)
 
                         Button {
                             model.openAvailableUpdateReleasePage()
@@ -225,9 +216,7 @@ extension SettingsSectionView {
             return "正在检查 GitHub Release"
         }
         if model.availableUpdate != nil {
-            return model.isHomebrewManagedApp
-                ? "发现新版本；可复制 Homebrew 升级命令"
-                : "发现新版本，可在下方下载并安装"
+            return "发现新版本，可在下方下载并安装"
         }
         return "当前已是最新版本，也可手动检查"
     }
