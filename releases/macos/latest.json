@@ -1,26 +1,26 @@
 {
   "asset" : {
     "content_type" : "application/zip",
-    "download_url" : "https://github.com/sunnyhot/guanlan-dashboard/releases/download/v5.1.0/QiemanDashboard-5.1.0.zip",
-    "name" : "QiemanDashboard-5.1.0.zip",
-    "sha256" : "fba0833a56f9b323b96ef9e74a803350d0c241b25dae13c87b14e6c9ae727b20",
-    "size" : 8455506
+    "download_url" : "https://github.com/sunnyhot/guanlan-dashboard/releases/download/v5.1.1/QiemanDashboard-5.1.1.zip",
+    "name" : "QiemanDashboard-5.1.1.zip",
+    "sha256" : "6ff2a1914d02a714e251ff999c920ba6e7cb4e992dad888df5b065446c271b80",
+    "size" : 8455855
   },
   "assets" : [
     {
-      "browser_download_url" : "https://github.com/sunnyhot/guanlan-dashboard/releases/download/v5.1.0/QiemanDashboard-5.1.0.zip",
+      "browser_download_url" : "https://github.com/sunnyhot/guanlan-dashboard/releases/download/v5.1.1/QiemanDashboard-5.1.1.zip",
       "content_type" : "application/zip",
-      "name" : "QiemanDashboard-5.1.0.zip",
-      "size" : 8455506
+      "name" : "QiemanDashboard-5.1.1.zip",
+      "size" : 8455855
     }
   ],
-  "body" : "基金盘中估值升级为多源融合 + 校准台账，发布 v5.1.0",
-  "html_url" : "https://github.com/sunnyhot/guanlan-dashboard/releases/tag/v5.1.0",
-  "name" : "观澜 v5.1.0",
-  "notes" : "基金盘中估值升级为多源融合 + 校准台账，发布 v5.1.0",
+  "body" : "论坛发言正文恢复显示，不登录也能查看，发布 v5.1.1",
+  "html_url" : "https://github.com/sunnyhot/guanlan-dashboard/releases/tag/v5.1.1",
+  "name" : "观澜 v5.1.1",
+  "notes" : "论坛发言正文恢复显示，不登录也能查看，发布 v5.1.1",
   "published_at" : "",
-  "sha256" : "fba0833a56f9b323b96ef9e74a803350d0c241b25dae13c87b14e6c9ae727b20",
-  "tag" : "v5.1.0",
-  "tag_name" : "v5.1.0",
-  "version" : "5.1.0"
+  "sha256" : "6ff2a1914d02a714e251ff999c920ba6e7cb4e992dad888df5b065446c271b80",
+  "tag" : "v5.1.1",
+  "tag_name" : "v5.1.1",
+  "version" : "5.1.1"
 }
